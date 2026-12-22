@@ -195,6 +195,7 @@ The `tsidp-server` is configured by several command-line flags:
 | `-hostname <hostname>`         | hostname on tailnet. Will become `<hostname>.your-tailnet.ts.net`                                  | `idp`    |
 | `-port <port>`                 | Port to listen on                                                                                  | `443`    |
 | `-local-port <port>`           | Listen on `localhost:<port>`. Useful for testing                                                   | disabled |
+| `-udp-port <port>`             | UDP port for direct connections between tailnet nodes. `0` picks one automatically                  | `0`      |
 | `-use-local-tailscaled`        | Use local tailscaled instead of tsnet                                                              | `false`  |
 | `-funnel`                      | Use Tailscale Funnel to make tsidp available on the public internet so it works with SaaS products | disabled |
 | `-enable-sts`                  | Enable OAuth token exchange using RFC 8693                                                         | disabled |
@@ -203,6 +204,9 @@ The `tsidp-server` is configured by several command-line flags:
 | `-log <level>`                 | Set logging level: `debug`, `info`, `warn`, `error`                                                | `info`   |
 | `-debug-all-requests`          | For development. Prints all requests and responses                                                 | disabled |
 | `-debug-tsnet`                 | For development. Enables debug level logging with tsnet connection                                 | disabled |
+
+> [!TIP]
+> Set `-udp-port` when tsidp runs behind a firewall that only allows specific inbound ports. Open that UDP port on the firewall so other nodes can connect directly instead of falling back to a relay. If the port is already in use, tsidp falls back to a random one. No effect with `-use-local-tailscaled`.
 
 ### CLI Environment Variables
 
@@ -238,6 +242,7 @@ The Docker image exposes the CLI flags through environment variables. If omitted
 | `TS_HOSTNAME=<hostname>` _\*note prefix_ | `-hostname <hostname>`     |
 | `TSIDP_PORT=<port>`                      | `-port <port>`             |
 | `TSIDP_LOCAL_PORT=<local-port>`          | `-local-port <local-port>` |
+| `TSIDP_UDP_PORT=<port>`                  | `-udp-port <port>`         |
 | `TSIDP_USE_LOCAL_TAILSCALED=1`           | `-use-local-tailscaled`    |
 | `TSIDP_USE_FUNNEL=1`                     | `-funnel`                  |
 | `TSIDP_ENABLE_STS=1`                     | `-enable-sts`              |
