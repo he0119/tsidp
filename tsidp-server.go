@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -40,6 +41,7 @@ import (
 var (
 	flagPort               = flag.Int("port", envIntOr("TSIDP_PORT", 443), "port to listen on")
 	flagLocalPort          = flag.Int("local-port", envIntOr("TSIDP_LOCAL_PORT", -1), "allow requests from localhost")
+	flagUDPPort            = flag.Int("udp-port", envIntOr("TSIDP_UDP_PORT", 0), "UDP port for direct connections between tailnet nodes; 0 picks one automatically")
 	flagUseLocalTailscaled = flag.Bool("use-local-tailscaled", envknob.Bool("TSIDP_USE_LOCAL_TAILSCALED"), "use local tailscaled instead of tsnet")
 	flagFunnel             = flag.Bool("funnel", envknob.Bool("TSIDP_USE_FUNNEL"), "use Tailscale Funnel to make tsidp available on the public internet")
 	flagHostname           = flag.String("hostname", cmp.Or(envknob.String("TS_HOSTNAME"), "idp"), "tsnet hostname to use instead of idp")
@@ -95,6 +97,11 @@ func main() {
 		slog.Error("invalid -login-server", slog.Any("error", err))
 		os.Exit(1)
 	}
+	udpPort, err := parseUDPPort(*flagUDPPort)
+	if err != nil {
+		slog.Error("invalid -udp-port", slog.Any("error", err))
+		os.Exit(1)
+	}
 
 	if *flagUseLocalTailscaled {
 		if loginServer != "" {
@@ -102,6 +109,9 @@ func main() {
 		}
 		if *flagAuthKeyFile != "" {
 			slog.Warn("authkey-file has no effect with -use-local-tailscaled", slog.String("path", *flagAuthKeyFile))
+		}
+		if udpPort != 0 {
+			slog.Warn("udp-port has no effect with -use-local-tailscaled; configure the port on tailscaled instead", slog.Int("port", *flagUDPPort))
 		}
 		fmt.Println("")
 		fmt.Println("┌─[ IMPORTANT WARNING ]────────────────────────────────────────────────────┐")
@@ -155,6 +165,7 @@ func main() {
 		ts := &tsnet.Server{
 			Hostname: *flagHostname,
 			Dir:      *flagDir,
+			Port:     udpPort,
 		}
 
 		if loginServer != "" {
@@ -413,6 +424,15 @@ func envIntOr(envVar string, implicitValue int) int {
 		return implicitValue
 	}
 	return val
+}
+
+// parseUDPPort validates the -udp-port value. 0 means tsnet picks a port
+// automatically.
+func parseUDPPort(port int) (uint16, error) {
+	if port < 0 || port > math.MaxUint16 {
+		return 0, fmt.Errorf("UDP port %d is out of range 0-%d", port, math.MaxUint16)
+	}
+	return uint16(port), nil
 }
 
 // parseLoginServer validates the -login-server value and returns the

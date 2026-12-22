@@ -87,6 +87,27 @@ func mustWriteFile(t *testing.T, path, content string) {
 	}
 }
 
+func TestParseUDPPort(t *testing.T) {
+	tests := []struct {
+		port    int
+		want    uint16
+		wantErr bool
+	}{
+		{port: 0, want: 0},
+		{port: 41645, want: 41645},
+		{port: 65535, want: 65535},
+		{port: -1, wantErr: true},
+		{port: 65536, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		got, err := parseUDPPort(tt.port)
+		if (err != nil) != tt.wantErr || got != tt.want {
+			t.Errorf("parseUDPPort(%d) = %d, %v; want %d, wantErr %v", tt.port, got, err, tt.want, tt.wantErr)
+		}
+	}
+}
+
 func TestParseLoginServer(t *testing.T) {
 	tests := []struct {
 		name    string
